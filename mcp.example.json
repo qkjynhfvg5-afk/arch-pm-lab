@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "whatsapp": {
+      "command": "node",
+      "args": ["/absolute/path/to/whatsapp-mcp/dist/index.js"],
+      "env": {
+        "WHATSAPP_SESSION_PATH": "/absolute/path/to/whatsapp-mcp/.wwebjs_auth"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+
+# WhatsApp Web session data (contains auth credentials — never commit)
+.wwebjs_auth/
+.wwebjs_cache/
+session/
+*.log
+
+# Env
+.env
+.env.local
