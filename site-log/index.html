@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhatsApp site log</title>
+<meta name="claude:search" content="Turns an exported WhatsApp project chat into a dated construction site log. A person opens the chat's .zip or .txt file, checks how each message was sorted (progress, labour, materials, delays, instructions and so on), corrects it, and saves an Excel file or copies a day's record. An activity view tracks reported percentages by area. Stone background, black type, brick red for delays and safety. Also known as a site diary or daily report.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#23201d);--ink:light-dark(#141210,#f1ede7);--soft:light-dark(#5d5750,#b3aba1);--line:light-dark(#cdc7be,#3d3833);--bar:light-dark(#8d857b,#7d756b);--red:light-dark(#b8321a,#ff8064);--fill:light-dark(#c8371e,#d9482e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+header.wrap{padding-top:28px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;overflow-wrap:anywhere}
+h2{font-size:22px;line-height:1.2;margin:0}
+p{margin:0}.soft{color:var(--soft)}small,.small{font-size:14px}
+button,.btn,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:8px 14px}
+button,.btn{cursor:pointer;font-weight:500;display:inline-flex;align-items:center}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--fill);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#note{margin-top:12px}#note.bad{color:var(--red);font-weight:700}
+#chart{background:var(--panel);margin-top:22px;border-block:3px solid var(--ink)}
+.figs{display:flex;flex-wrap:wrap;gap:6px 36px;padding:18px 0 10px}
+.figs b{font-size:34px;line-height:1;display:block}.figs .red b{color:var(--red)}
+.days{display:flex;align-items:end;gap:3px;height:190px;overflow-x:auto;padding-top:6px}
+.days button{flex:1 0 16px;max-width:64px;height:100%;min-height:0;padding:0;border:0;background:none;border-radius:0;display:flex;flex-direction:column;justify-content:end;font-size:13px;font-weight:400;align-items:stretch;text-align:center}
+.days i{display:block;background:var(--bar)}.days i.r{background:var(--fill)}
+.days span{border-top:1px solid var(--line);height:42px;line-height:1.3;padding-top:3px;white-space:pre;overflow:visible}
+.days .on span{border-top:4px solid var(--ink);font-weight:700}
+.key{padding:4px 0 16px}
+.key i{display:inline-block;width:12px;height:12px;margin:0 6px 0 0;background:var(--bar)}.key i.r{background:var(--fill);margin-left:16px}
+.tools{padding-top:20px;padding-bottom:6px;display:grid;gap:12px}
+.tools label{display:flex;align-items:center;gap:8px}
+#q{flex:1 1 200px}
+.cats button{padding:6px 12px}.cats [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.views{padding-top:16px}.views button{font-size:18px}.views [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flag{color:var(--red);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;border-bottom:2px solid var(--ink);padding:10px 12px 10px 0}td{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;vertical-align:top;overflow-wrap:anywhere}
+.pc{display:grid;grid-template-columns:48px minmax(50px,120px);align-items:center;gap:8px;font-weight:700}.pc i{height:12px;background:var(--line);display:block}.pc i i{background:var(--ink)}
+.day{background:var(--panel);margin-top:18px;padding:18px clamp(14px,2vw,26px) 8px}
+.day header{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.e{display:grid;grid-template-columns:52px 172px minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.e:last-child{border:0}.e time{padding-top:10px;color:var(--soft);font-size:14px}
+.e select{width:100%;padding:6px 8px;font-size:16px;font-weight:500}
+.e.red select{color:var(--red);border-color:var(--red)}
+.e .t{padding-top:9px;overflow-wrap:anywhere;white-space:pre-wrap;max-width:75ch}
+.e .acts{display:flex}.e .acts button{border:0;background:none;padding:8px;font-size:14px;color:var(--soft);text-decoration:underline}
+.e.off .t{text-decoration:line-through;color:var(--soft)}
+.e textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:4px;padding:8px}
+.e blockquote{margin:8px 0 0;padding:10px 12px;background:var(--bg);font-size:14px;white-space:pre-wrap}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ph img{height:130px;max-width:100%;display:block;object-fit:cover}
+.end{padding-top:22px;padding-bottom:60px;display:grid;gap:14px;max-width:none}
+.end details{max-width:75ch}summary{cursor:pointer;min-height:44px;padding-top:10px;font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;width:fit-content;background:var(--ink);color:var(--bg);padding:6px 8px 6px 18px;border-radius:4px;display:flex;gap:14px;align-items:center;min-height:52px}
+#toast button{background:none;border-color:currentColor}
+body.drag{outline:6px solid var(--fill);outline-offset:-6px}
+@media(max-width:760px){table,tbody,tr,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:10px 0}td{border:0;padding:3px 0}td[data-l]::before{content:attr(data-l) ' ';color:var(--soft)}.e{grid-template-columns:52px minmax(0,1fr)}.e .t,.e .acts{grid-column:1/-1}.e .t{padding-top:2px}.e .acts button:first-child{padding-left:0}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div><h1 id="title">Site log</h1><p class="soft" id="sub"></p></div>
+  <div class="row">
+    <label class="btn main">Open WhatsApp chat<input type="file" id="file" accept=".zip,.txt,application/zip,text/plain"></label>
+    <button id="xlsx">Save as Excel</button>
+  </div>
+</header>
+<div class="wrap"><p id="note" role="status" class="soft"></p></div>
+<section id="chart" aria-label="Entries per day"><div class="wrap">
+  <div class="figs" id="figs"></div>
+  <div class="days" id="days"></div>
+  <p class="key small soft"><i></i>Log entries<i class="r"></i>Delays, issues and safety. Select a day to see it alone.</p>
+</div></section>
+<section class="wrap tools">
+  <div class="row">
+    <label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label>
+    <button id="whole">Whole period</button>
+    <input type="search" id="q" placeholder="Search the log" aria-label="Search the log">
+  </div>
+  <div class="row cats" id="cats"></div>
+  <div class="row small"><label><input type="checkbox" id="hidden" style="min-height:0;width:20px;height:20px"> Show messages left out of the log</label>
+    <label>Dates in the chat are <select id="order"><option value="">detected automatically</option><option value="dmy">day / month / year</option><option value="mdy">month / day / year</option></select></label></div>
+</section>
+<div class="wrap row views" id="views"><button id="v-log">Daily log</button><button id="v-act">Activity progress</button></div>
+<main class="wrap" id="log"></main>
+<section class="wrap" id="acts" hidden></section>
+<div class="wrap end">
+  <button id="more" hidden style="width:fit-content">Show more days</button>
+  <details><summary>How to export a chat from WhatsApp</summary><p>Open the project group on your phone. On Android: menu, More, Export chat. On iPhone: tap the group name, then Export chat. Choose “Include media” if you want the photos. Save the file, then open it here. The zip works as it is.</p></details>
+  <details><summary>How the log is made, and what to check</summary><p>Messages are sorted by the words in them, so some will land in the wrong place. Change the category, edit the wording or leave a message out. The original message always stays with the entry and goes into the Excel file. Entries are dated by when the message was sent, which may be later than the event. A daily report with a “Tasks executed” heading is read activity by activity, and the percentages feed the Activity progress view. Activities are matched by their wording, so a renamed activity shows as a new one. Labour is the highest number reported for each trade that day, so check it against the site register. The chat stays on this device. Your corrections are remembered in this browser only, and return when you open a newer export of the same chat. Save the Excel file as your lasting record.</p></details>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script id="core">
+// Pure logic: no DOM here, so tests can run it in Node.
+const CATS=['Safety','Delays and issues','Instructions','Queries','Planned work','Labour','Materials','Plant','Quality','Weather','Meetings','Money and approvals','Drawings and documents','Progress','To sort'];
+const RED=['Safety','Delays and issues'];
+const TRADES='masons?|bricklayers?|block ?layers?|labou?rers?|carpenters?|iron ?benders?|steel ?fixers?|electricians?|plumbers?|painters?|tilers?|welders?|operators?|fore(?:man|men)|helpers?|fitters?|plasterers?|roofers?|scaffolders?|surveyors?|security(?: men| guards?)?|workers?|workmen|men';
+// [category, weight, pattern]; every distinct match adds its weight. Ties go to the earlier category in CATS.
+const RULES=[
+['Safety',4,/\b(accidents?|injur(?:y|ed|ies)|incidents?|near miss|first aid|ppe|helmets?|safety|unsafe|toolbox talk|hse|harness(?:es)?|hospital|fell (?:from|off))\b/g],
+['Delays and issues',3,/\b(delay(?:s|ed|ing)?|stopp(?:ed|age)|stop work|standstill|on hold|held up|stuck|stalled|issues(?! for)|(?:an?|the|this|that|any|major|main|my|your|serious) issue|problems?|challenges?|shortages?|insufficient|not enough|ran out|run out|finished our|exhausted|broken? ?down|breakdown|faulty|damaged?|leak(?:s|ing|age)?|flood(?:ed|ing)?|no (?:light|power|diesel|fuel|water|cement|material|materials|access|work|show)|not (?:yet )?(?:arrived|delivered|supplied|available|on site|come|working|paid)|yet to (?:arrive|come|supply|deliver)|did(?:n['’]?t| not) (?:come|show|turn up|arrive|work)|absent|strike|could(?:n['’]?t| not)|unable to|behind schedule|community|area boys|waiting (?:for|on)|abandoned|collapsed?|disrupted|slow)\b/g],
+['Instructions',3,/\b(please|pls|kindly|ensure|make sure|must|should|do not|don['’]?t|instruct(?:ed|ion|ions)?|directed|proceed|stop using|remove and|redo|rectify|correct (?:the|this)|let (?:us|them|the)|see to it|with immediate effect|variation|site instruction|revised drawing)\b/g],
+['Planned work',3.5,/\b(tomorrow|next week|will (?:start|commence|continue|cast|pour|begin|resume|arrive|deliver)|plan(?:s|ned|ning)? (?:to|for)|scheduled|programme for|hope to|expected (?:on|by|to)|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/g],
+['Labour',2.5,new RegExp('\\b(?:\\d{1,3} *(?:nos?\\.? *)?(?:'+TRADES+')|(?:'+TRADES+') *[:=(\\-–] *\\d{1,3}|manpower|labou?r force|headcount|workforce|labou?r)\\b','g')],
+['Materials',2.5,/\b(deliver(?:y|ed|ies)?|supplied|supply|offload(?:ed|ing)?|arrived|trips? of|bags?|tonnes?|tons?|trucks?|cement|sharp sand|plaster sand|granite|gravel|aggregate|(?:sandcrete|hollow|vibrated|inch) blocks|blocks (?:delivered|supplied|arrived)|rebars?|reinforcement|iron rods?|y(?:8|10|12|16|20|25|32)|timber|planks?|plywood|tiles|pipes|cables?|materials?)\b/g],
+['Plant',3,/\b(excavator|crane|poker vibrator|vibrator|mixer|generator|gen ?set|compactor|roller|bulldozer|payloader|tipper|concrete pump|equipment|machine(?:ry)?|low ?bed|diesel)\b/g],
+['Quality',3,/\b(inspect(?:ed|ion|ions)?|snag(?:s|ging)?|cube test|slump|tests?|tested|test results?|defects?|honeycomb(?:s|ing)?|rework|non[- ]?conform\w*|ncr|checked|approved for (?:pour|casting)|quality|out of plumb|cracks?)\b/g],
+['Weather',3,/\b(rain(?:s|ed|fall|ing|y)?|downpour|storm|sunny|cloudy|harmattan|weather|windy)\b/g],
+['Meetings',4,/\b(meetings?|minutes of|agenda|zoom|google meet|meet\.google\.com\S*|teams call|video call|conference call|call (?:tonight|today|tomorrow|at)|join the call)\b/g],
+['Drawings and documents',3,/\b(drawings?|dwg|pdf|rfi|submittals?|specifications?|spec|layouts?|detail(?:s|ing)?|design|uploaded|revision|method statement|shop drawings?|document(?:s|ation)?|letter|programme of works?|pow|xlsx|sign[- ]?offs?)\b/g],
+['Money and approvals',3,/\b(payments?|paid|invoice|valuation|certificate|ipc|advance|mobili[sz]ation|budget|approv(?:al|ed|e)|permit|quotation|quote|boq|account details|transfer(?:red)?|receipt)\b/g],
+['Progress',2,/\b(complete(?:d|ly)?|completion|ongoing|on ?going|in progress|progress(?:ing)?|started|commenced|continued|continuing|finished|done|cast(?:ed|ing)?|poured|laid|laying|installed|installation|fixed|fixing|excavat(?:ed|ion|ing)|backfill(?:ed|ing)?|blockwork|formwork|plaster(?:ed|ing)|screed(?:ed|ing)?|painting|tiling|roofing|setting out|set out|dpc|foundation|columns?|beams?|slab|lintels?|wiring|conduit(?:ing)?|plumbing|\d{1,3} ?%)\b/g]];
+const TALK=/^(?:good|gud|morning|afternoon|evening|day|night|ok|okay|oky|k|noted|with|thanks|thank|you|u|sir|ma|madam|boss|chief|engr|arc|all|everyone|team|well|great|nice|job|work|yes|no|yeah|alright|copied|received|seen|hello|hi|hey|welcome|weekend|happy|new|month|sunday|amen|congratulations|congrats|sure|perfect|excellent|my|very|much|so|and|to|a|the|happy birthday|god|bless|safe|trip|on it|will do|dear)$/;
+const JUNK=/^(?:this message was deleted|you deleted this message|messages and calls are end-to-end encrypted.*|null|waiting for this message.*|(?:missed )?(?:voice|video) call.*|.*security code.*changed.*|https?:\/\/chat\.whatsapp\.com\S*)$/i;
+const FILE=/\.(jpe?g|png|webp|gif|heic|mp4|mov|3gp|opus|m4a|aac|mp3|pdf|docx?|xlsx?|pptx?|dwg|vcf|webm)$/i;
+const pad=n=>String(n).padStart(2,'0');
+
+function clean(s){return s.replace(/[\u200e\u200f\u202a-\u202e\u2066\u2067\ufeff]/g,'').replace(/[\u202f\u00a0]/g,' ')}
+
+function parseChat(raw,order){
+  const D='(\\d{1,4})[/.\\-](\\d{1,2})[/.\\-](\\d{1,4}),? +(\\d{1,2})[:.](\\d{2})(?:[:.]\\d{2})? *([ap]\\.? ?m\\.?)?';
+  const A=new RegExp('^\\['+D+'\\] *(.*)$','i'),B=new RegExp('^'+D+' +[-–] +(.*)$','i');
+  const ms=[];let cur=null;
+  // iPhone exports mark WhatsApp's own notices with a hidden character straight after the sender.
+  const notice=l=>/^\u200e?\[[^\]]+\] [^:]{1,90}: \u200e/.test(l)&&!/omitted|<attached|: \u200ePOLL/i.test(l);
+  for(const full of raw.split(/\r?\n/)){
+    const line=clean(full);
+    const m=A.exec(line)||B.exec(line);
+    if(m){cur={d:m.slice(1,4).map(Number),h:+m[4],mi:+m[5],ap:(m[6]||'').toLowerCase()[0],head:m.slice(1,7).join('|'),lines:[m[7]],notice:notice(full)};ms.push(cur)}
+    else if(cur)cur.lines.push(line);
+  }
+  let sure=true;
+  if(!order){
+    const x=ms.filter(m=>m.d[0]<100);
+    if(x.some(m=>m.d[0]>12))order='dmy';
+    else if(x.some(m=>m.d[1]>12))order='mdy';
+    else{ // every date is ambiguous: the right order is the one that runs forward in time
+      const back=(a,b)=>{let n=0,p=0;for(const m of x){const v=m.d[2]*1e4+m.d[a]*100+m.d[b];if(v<p)n++;p=v}return n};
+      const span=(a,b)=>{const v=x.map(m=>Date.UTC(m.d[2],m.d[a]-1,m.d[b]));return v.length?v[v.length-1]-v[0]:0};
+      const f=back(1,0),g=back(0,1);
+      order=f<g?'dmy':g<f?'mdy':span(1,0)<=span(0,1)?'dmy':'mdy';sure=!x.length||f!==g;
+    }
+  }
+  const seen={},out=[];
+  for(const m of ms){
+    if(m.notice)continue;
+    let[y,mo,d]=m.d[0]>=1000?m.d:order==='mdy'?[m.d[2],m.d[0],m.d[1]]:[m.d[2],m.d[1],m.d[0]];
+    if(y<100)y+=2000;
+    if(mo>12||d>31||!mo||!d)continue;
+    let h=m.h;if(m.ap==='p'&&h<12)h+=12;if(m.ap==='a'&&h===12)h=0;
+    const s=/^([^:]{1,70}):(?: |$)(.*)$/.exec(m.lines[0]);
+    if(!s||/ (?:changed|added|removed|created|pinned|updated|joined|left)\b/.test(s[1]))continue; // WhatsApp's own notices
+    const lines=[s[2],...m.lines.slice(1)],files=[];let omitted=0,edited=false;
+    const body=lines.map(l=>{
+      l=l.replace(/<attached: ([^>]+)>/gi,(_,f)=>(files.push(f.trim()),''))
+        .replace(/^(.+?\.\w{2,5}) \(file attached\)/i,(_,f)=>(files.push(f.trim()),''))
+        
+        .replace(/\b(?:sticker|gif) omitted\b/gi,'').replace(/<media omitted>|\b(?:image|video|audio|document) omitted\b/gi,()=>(omitted++,''))
+        .replace(/<this message was edited>/gi,()=>(edited=true,''));
+      return l;
+    }).join('\n').trim();
+    const base=m.head+'|'+s[1]+'|'+body+files.join();
+    seen[base]=(seen[base]||0)+1;
+    out.push({key:hash(base+'|'+seen[base]),date:`${y}-${pad(mo)}-${pad(d)}`,time:`${pad(h)}:${pad(m.mi)}`,sender:bare(s[1]).replace(/^~ ?/,''),text:body,files,omitted,edited});
+  }
+  return{messages:out,order,sure};
+}
+const bare=s=>s.replace(/[\u2068\u2069]/g,'').trim();
+function hash(s){let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33)^c;b=(b*31)^c}return(a>>>0).toString(36)+(b>>>0).toString(36)}
+
+const MENTION=/@\u2068[^\u2069]*\u2069/g; // names of people must not affect the sorting
+function classify(text){
+  let t=text.replace(MENTION,'').toLowerCase().replace(/’/g,"'");
+  const calm=t.replace(/\b(?:no|without|zero|nil) (?:major |further |any )?(?:delays?|issues?|problems?|challenges?|rain|accidents?|incidents?|injur(?:y|ies))\b/g,' ');
+  const q=/\?\s*$/.test(t);let best='To sort',top=0;
+  const score=Object.fromEntries(CATS.map(c=>[c,0]));
+  for(const[c,w,re]of RULES){const src=c==='Safety'?t:calm;score[c]=w*new Set(src.match(re)||[]).size}
+  if(score.Weather&&!score['Delays and issues']&&/\b(?:rain|downpour|storm)/.test(calm)&&/\b(?:no work|stopped|suspend)/.test(calm))score['Delays and issues']=4;
+  if(score['Delays and issues'])score['Delays and issues']+=4; // a problem outranks the thing it is about
+  if(q)score.Queries=6;
+  for(const c of CATS)if(score[c]>top){top=score[c];best=c}
+  return best;
+}
+function isTalk(t){
+  t=t.replace(MENTION,'');
+  const w=t.toLowerCase().replace(/[^a-z\s]/g,' ').trim().split(/\s+/).filter(Boolean);
+  return !/\d/.test(t)&&(!w.length||(w.length<=10&&w.every(x=>TALK.test(x))));
+}
+const plain=s=>bare(s).replace(/(^|\s)[*_~]+(?=\S)/g,'$1').replace(/(\S)[*_~]+(?=\s|$|[:,.])/g,'$1').trim();
+
+// A structured daily report: header fields, then activities under "TASKS EXECUTED" and "Forecast", by area.
+function parseReport(text){
+  if(!/tasks?\s+executed/i.test(text.replace(/\*/g,'')))return null;
+  const R={no:'',date:'',weather:'',groups:[]};let g=null,kind='',gap=true;
+  const open=(k,area)=>{kind=k;g={cat:k,area,items:[]};R.groups.push(g)};
+  for(const raw of bare(text).replace(/\*/g,'').split('\n')){
+    if(!raw.trim()){gap=true;continue}
+    for(const part of raw.split(/ {20,}/)){
+      const t=part.replace(/\s+/g,' ').trim();if(!t){gap=true;continue}
+      let m;
+      if(/^project ?:|^prepared by/i.test(t))continue;
+      if(m=/^report no ?:? *(.*)$/i.exec(t)){R.no=m[1].replace(/ /g,'');continue}
+      if(m=/^date ?:? *\[? *(\d{1,2}) *[-\/.] *(\d{1,2}) *[-\/.] *(\d{4})/i.exec(t)){R.date=`${m[3]}-${pad(m[2])}-${pad(m[1])}`;continue}
+      if(m=/^weather *:? *(.*)$/i.exec(t)){R.weather=m[1];continue}
+      if(m=/^tasks? executed *:?@? *(.*)$/i.exec(t)){open('Progress',m[1].replace(/[.:]$/,''));gap=true;continue}
+      if(t.length<45&&/forecast|^next ?(?:day|week).{0,4}(?:activit|task|plan)/i.test(t)){open('Planned work','');gap=true;continue}
+      if(kind&&t.length<32&&(/^@/.test(t)||/^(?:block|zone|wing|tower|floor|house|unit) ?\w{1,3}[.:]?$/i.test(t)||/^externals?(?: works?)?[.:]?$/i.test(t)||/^[A-Z]\d{1,3}[.:]?$/.test(t))){open(kind,t.replace(/^@ ?/,'').replace(/[.:]$/,'').trim());gap=true;continue}
+      if(!g)continue;
+      if(!gap&&g.items.length&&/^(?:[a-z][a-z]|[(-])/.test(t))g.items[g.items.length-1]+=' '+t; // a wrapped line
+      else g.items.push(t);
+      gap=false;
+    }
+  }
+  R.groups=R.groups.filter(x=>x.items.length);
+  return R.groups.length?R:null;
+}
+const dayNo=iso=>Date.parse(iso+'T00:00Z')/864e5;
+
+function toEntries(messages){
+  const out=[],taken=new Set();let prev=null; // prev: last message, for grouping runs of photos
+  const reps=new Map();
+  for(const m of messages){const r=parseReport(m.text);if(r){reps.set(m,r);if(r.date===m.date)taken.add(r.date)}}
+  for(const m of messages){
+    const mins=dayNo(m.date)*1440+ +m.time.slice(0,2)*60+ +m.time.slice(3),media=m.files.length+m.omitted;
+    if(media&&!m.text&&prev&&prev.sender===m.sender&&mins-prev.mins<=10&&prev.entry){prev.entry.media+=media;prev.entry.files.push(...m.files);prev.mins=mins;continue}
+    prev=null;
+    const common={date:m.date,time:m.time,sender:m.sender,original:bare(m.text),edited:m.edited},add=(i,cat,text,x={})=>{const e={...common,key:m.key+'#'+i,cat,text,files:i?[]:[...m.files],media:i?0:media,skip:false,...x};out.push(e);return e};
+    const rep=reps.get(m);
+    if(rep){
+      // A late report goes on its own date, unless that day already has one: then the date was probably not updated.
+      let date=m.date,flag='';
+      if(rep.date&&rep.date!==m.date){
+        const late=dayNo(m.date)-dayNo(rep.date);
+        if(late>0&&late<=3&&!taken.has(rep.date)){date=rep.date;taken.add(date);flag=`Report for this day was sent on ${m.date.split('-').reverse().join('/')}.`}
+        else flag=`The report sent this day is dated ${rep.date.split('-').reverse().join('/')}. Check which date is right.`;
+      }
+      const x={date,flag,report:rep.no||'Daily report'};let i=0;
+      if(rep.weather)add(i++,'Weather',rep.weather,{...x,weather:true});
+      for(const g of rep.groups)add(i++,g.cat,(g.area?g.area+'\n':'')+g.items.join('\n'),{...x,area:g.area,items:g.items});
+      continue;
+    }
+    if(!m.text&&!media)continue;
+    if(!m.text||/^\W*(?:pics?|pictures?|photos?|videos?|vids?)\b/i.test(m.text)){prev={sender:m.sender,mins,entry:add(0,'Photos and files',m.text?plain(m.text):m.files.join(', ')||'No description given')};continue}
+    if(JUNK.test(m.text)||(isTalk(m.text)&&!media)){add(0,'To sort',plain(m.text),{skip:true});continue}
+    const parts=[];let ctx=null;
+    const rows=m.text.split('\n').filter(l=>l.trim()),bullet=/^\s*(?:[-•●▪*>]|\d{1,2}[.)])\s+/;
+    const isHead=l=>{const t=plain(l.replace(bullet,''));return t.length<45&&(/:$/.test(t)||/^\s*\*[^*]+\*:?\s*$/.test(l)&&!/\d/.test(t))};
+    // Conversation stays whole. Only lists, headed notes and short-line reports are split.
+    const split=rows.length>1&&(rows.some(isHead)||rows.filter(l=>bullet.test(l)).length>1||(rows.length>2&&rows.every(l=>l.length<90)));
+    if(!split)parts.push({cat:classify(m.text),text:rows.map(plain).join('\n')});
+    else for(const line of rows){
+      const t=plain(line.replace(bullet,''));
+      if(!t)continue;
+      if(isHead(line)){const c=classify(t);ctx=c==='To sort'?null:c;parts.push({head:t.replace(/:$/,''),cat:ctx});continue}
+      if(isTalk(t))continue;
+      const own=classify(line),cat=ctx&&!RED.includes(own)?ctx:own,last=parts[parts.length-1];
+      if(last&&!last.head&&last.cat===cat)last.text+='\n'+t;
+      else parts.push({cat,text:t,head2:last&&last.head&&!last.cat?last.head:null});
+    }
+    const ps=parts.filter(p=>p.text);
+    if(!ps.length)add(0,'To sort',plain(m.text),{skip:!media});
+    ps.forEach((p,i)=>{const e=add(i,p.cat,(p.head2?p.head2+': ':'')+p.text);if(!i&&media)prev={sender:m.sender,mins,entry:e}});
+  }
+  return out;
+}
+const isRain=e=>e.weather&&/rain|downpour|storm|\bwet\b/i.test(e.text);
+
+// One track per activity and area, joined across reports although the wording varies a little.
+function activities(entries){
+  const T=new Map(),last=entries.reduce((a,e)=>e.items&&e.cat==='Progress'&&e.date>a?e.date:a,'');
+  for(const e of [...entries].sort((a,b)=>a.date.localeCompare(b.date)))if(e.items&&e.cat==='Progress')for(const it of e.items){
+    const ps=[...it.matchAll(/(\d{1,3}(?:\.\d+)?) ?%/g)],pct=ps.length?Math.min(100,+ps[ps.length-1][1]):null;
+    const name=it.replace(/[-–(. ]*\d{1,3}(?:\.\d+)? ?%[). ]*/g,' ').replace(/\b\d+ ?\/ ?\d+\b/g,' ').replace(/[-–. ]*\b(?:ongoing|intermittent|partial|completed)\b[. ]*$/i,'').replace(/^\W*(?:completion\W+(?:of )?|c?ontinuation of |commencement of )/i,'').replace(/\( *\)/g,'').replace(/\s+/g,' ').replace(/[\s|.\-–]+$/,'').trim();
+    const words=name.toLowerCase().replace(/\bblock [a-z]\b/g,' ').match(/[a-z0-9]+/g)||[];
+    const key=(e.area||'').toLowerCase()+'|'+[...new Set(words.map(w=>w.replace(/^c(?=installation)/,'').replace(/^re(?=installation)/,'').replace(/(?<=[a-z]{3})s$/,'')).filter(w=>!/^(of|in|for|the|and|to|on|at|over|installation|work|concrete|phased|all|reinforcement|l)$/.test(w)||w==='reinforcement').map(w=>w==='reinforcement'?'steel':w))].sort().join(' ');
+    if(!name)continue;
+    const t=T.get(key)||{area:e.area||'',name,pts:[]};t.name=name[0].toUpperCase()+name.slice(1);
+    const same=t.pts.find(p=>p.date===e.date);if(same){if(pct!=null)same.pct=pct}else t.pts.push({date:e.date,pct,text:it,report:e.report});
+    T.set(key,t);
+  }
+  return [...T.values()].map(t=>{
+    const q=t.pts.filter(p=>p.pct!=null),z=q[q.length-1],y=q[q.length-2],end=t.pts[t.pts.length-1].date;
+    let i=q.length-1;while(i>0&&q[i-1].pct===z.pct)i--;
+    const falls=q.slice(1).map((p,j)=>({date:p.date,from:q[j].pct,to:p.pct})).filter(f=>f.to<f.from);
+    const status=!z?'No percentage given':z.pct>=100?'Complete':dayNo(last)-dayNo(end)>7?'Last reported below 100%':y&&z.pct<y.pct?'Went down':dayNo(z.date)-dayNo(q[i].date)>=7?'No change':'Moving';
+    return{...t,first:t.pts[0].date,end,start:q[0]?.pct??null,pct:z?.pct??null,since:z?q[i].date:'',falls,status};
+  }).sort((a,b)=>a.area.localeCompare(b.area)||a.first.localeCompare(b.first));
+}
+
+// Highest count reported per trade; general totals ("25 workers") only count if above the trades' sum.
+function labour(entries){
+  const by={};
+  const add=(t,n)=>{t=t.toLowerCase().replace(/ +/g,' ');t=/^fore/.test(t)?'foremen':/^security/.test(t)?'security':/^(workers?|workmen|men)$/.test(t)?'workers':t.replace(/^labor/,'labour').replace(/s?$/,'s').replace(/^ironb/,'iron b');by[t]=Math.max(by[t]||0,+n)};
+  const N=new RegExp('\\b(\\d{1,3}) *(?:nos?\\.? *)?(?:x *)?('+TRADES+')\\b','gi'),T=new RegExp('\\b('+TRADES+') *[:=(\\-–] *(\\d{1,3})\\b','gi');
+  for(const e of entries)for(let l of e.text.split('\n')){
+    if(e.cat==='Queries'||e.cat==='Planned work'||/\b(absent|need(?:ed)?|requir\w*|tomorrow|short(?:age)?|did ?n.?t|not)\b/i.test(l))continue;
+    const n=()=>{l=l.replace(N,(_,a,b)=>(add(b,a),' '))},t=()=>{l=l.replace(T,(_,a,b)=>(add(a,b),' '))};
+    if(new RegExp('^[^\\d]*('+TRADES+') *[:=(\\-–]','i').test(l)){t();n()}else{n();t()}
+  }
+  const {workers=0,...tr}=by,sum=Object.values(tr).reduce((a,b)=>a+b,0);
+  return{trades:tr,total:Math.max(workers,sum)};
+}
+
+/* ---- zip reading and xlsx writing, no libraries ---- */
+async function openZip(blob){
+  const tail=new DataView(await blob.slice(Math.max(0,blob.size-66000)).arrayBuffer());let p=tail.byteLength-22;
+  while(p>=0&&tail.getUint32(p,true)!==0x06054b50)p--;
+  if(p<0)throw Error('This zip file is incomplete or damaged. Export the chat again.');
+  const n=tail.getUint16(p+10,true),size=tail.getUint32(p+12,true),at=tail.getUint32(p+16,true);
+  if(at===0xffffffff||n===0xffff)throw Error('This zip is too large to read here. Export the chat without media.');
+  const c=new DataView(await blob.slice(at,at+size).arrayBuffer()),files=new Map();let o=0;
+  for(let i=0;i<n;i++){
+    if(c.getUint32(o,true)!==0x02014b50)throw Error('This zip file could not be read. Export the chat again.');
+    const nl=c.getUint16(o+28,true),name=new TextDecoder().decode(new Uint8Array(c.buffer,o+46,nl));
+    files.set(name.split('/').pop(),{name,flags:c.getUint16(o+8,true),how:c.getUint16(o+10,true),size:c.getUint32(o+20,true),at:c.getUint32(o+42,true)});
+    o+=46+nl+c.getUint16(o+30,true)+c.getUint16(o+32,true);
+  }
+  return{files,async read(name){
+    const f=files.get(name);if(!f)return null;
+    if(f.flags&1)throw Error('This zip file is password protected.');
+    const h=new DataView(await blob.slice(f.at,f.at+30).arrayBuffer()),s=f.at+30+h.getUint16(26,true)+h.getUint16(28,true),part=blob.slice(s,s+f.size);
+    if(!f.how)return part;
+    if(f.how!==8)throw Error('This zip uses a compression type that cannot be read here.');
+    return new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  }};
+}
+function crc(b){let c=-1;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return~c>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),out=[],dir=[];let at=0;
+  for(const[name,text]of files){
+    const n=enc.encode(name),b=enc.encode(text),h=new DataView(new ArrayBuffer(30)),d=new DataView(new ArrayBuffer(46)),k=crc(b);
+    h.setUint32(0,0x04034b50,true);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);
+    for(const[v,o]of[[h,4],[d,6]]){v.setUint16(o,20,true);v.setUint16(o+2,0x800,true);v.setUint16(o+8,0x21,true);v.setUint32(o+10,k,true);v.setUint32(o+14,b.length,true);v.setUint32(o+18,b.length,true);v.setUint16(o+22,n.length,true)}
+    d.setUint32(42,at,true);out.push(h.buffer,n,b);dir.push(d.buffer,n);at+=30+n.length+b.length;
+  }
+  const ds=dir.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,ds,true);e.setUint32(16,at,true);
+  return new Blob([...out,...dir,e.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const serial=iso=>{const[y,m,d]=iso.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5+25569};
+// sheets: [{name,widths,rows}]; the first row is the heading; {date:'2026-01-31'} makes a real Excel date.
+function makeXlsx(sheets){
+  const x=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').slice(0,32000).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const cell=(v,h)=>v==null||v===''?'<c s="2"/>':typeof v==='number'?`<c s="2"><v>${v}</v></c>`:v.date?`<c s="3"><v>${serial(v.date)}</v></c>`:`<c t="inlineStr" s="${h?1:2}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/';
+  const T='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zipStore([
+    ['[Content_Types].xml',`${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${T}worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${P}relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`${X}<styleSheet xmlns="${M}"><numFmts count="1"><numFmt numFmtId="164" formatCode="ddd\\ dd\\ mmm\\ yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF141210"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,`${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.widths.map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r,j)=>`<row>${r.map(v=>cell(v,!j)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${String.fromCharCode(64+s.widths.length)}${s.rows.length}"/></worksheet>`])]);
+}
+</script>
+
+<script id="sample" type="text/plain">
+07/12/2026, 07:02 - Messages and calls are end-to-end encrypted. No one outside of this chat can read them.
+07/12/2026, 07:48 - Site Engineer: Good morning all
+07/12/2026, 07:51 - Site Engineer: *Daily report*
+Masons: 8
+Labourers: 14
+Iron benders: 6
+Blockwork ongoing on ground floor, Block A
+Column reinforcement 60% complete
+07/12/2026, 10:15 - Store Keeper: 600 bags of cement delivered and offloaded
+07/12/2026, 10:16 - Store Keeper: IMG-20261207-WA0003.jpg (file attached)
+07/12/2026, 14:20 - Architect: Please ensure the window openings on the east side follow the revised drawing
+07/12/2026, 14:31 - Site Engineer: Noted sir
+08/12/2026, 08:05 - Site Engineer: 8 masons, 12 labourers and 6 iron benders on site
+08/12/2026, 11:40 - Site Engineer: Heavy rain since 11am, work stopped on the external walls
+08/12/2026, 15:10 - Site Engineer: Rain has stopped. Column formwork started on grid 1 to 4
+08/12/2026, 16:22 - Foreman: When is the granite coming?
+09/12/2026, 08:10 - Site Engineer: Labour: 10 masons, 16 labourers, 5 carpenters
+09/12/2026, 09:30 - Foreman: Concrete mixer has broken down, waiting for the mechanic
+09/12/2026, 13:05 - Project Manager: Kindly hire a second mixer so the column pour is not affected
+09/12/2026, 17:00 - Site Engineer: Blockwork completed on Block A ground floor
+10/12/2026, 08:00 - Site Engineer: Toolbox talk held this morning, all workers with helmets and boots
+10/12/2026, 09:12 - Store Keeper: 2 trips of granite received, 30 tons each
+10/12/2026, 12:45 - Site Engineer: Columns on grid 1 to 4 poured
+10/12/2026, 12:50 - Site Engineer: Cubes taken for the cube test
+10/12/2026, 17:30 - Resident PM: *Project: EXAMPLE HOUSING PROJECT*
+*Report No*: *EX_WK02/DAY04*
+*Date*: [10-12-2026]
+*Weather*: Sunny [Most of the day]
+*TASKS EXECUTED @Block A*
+Installation of ground floor blockwork - (100%)
+Column reinforcement and formwork - 9/12 (75%)
+*@Externals*
+Construction of perimeter drain - (30%)
+*Next day Forecast*
+*Block A*
+Continuation of column reinforcement and formwork
+10/12/2026, 16:40 - Site Engineer: 10 masons, 18 labourers, 5 carpenters today
+11/12/2026, 08:20 - Site Engineer: Tomorrow we will start lintel formwork
+11/12/2026, 10:05 - Foreman: No diesel for the generator since morning
+11/12/2026, 11:30 - Project Manager: Payment for the block supplier has been approved
+11/12/2026, 15:45 - Structural Engineer: Inspected columns on grid 1 to 4, honeycomb at the base of C3
+11/12/2026, 15:50 - Structural Engineer: Please rectify C3 before backfilling
+14/12/2026, 08:15 - Site Engineer: 9 masons, 15 labourers, 6 carpenters
+14/12/2026, 09:40 - Site Engineer: Lintel formwork in progress, C3 repair done
+14/12/2026, 17:20 - Resident PM: *Project: EXAMPLE HOUSING PROJECT*
+*Report No*: *EX_WK03/DAY01*
+*Date*: [14-12-2026]
+*Weather*: Light rain then sunny
+*TASKS EXECUTED @Block A*
+Continuation of column reinforcement and formwork - 12/12 (100%)
+Lintel formwork installation - (40%)
+*@Externals*
+Construction of perimeter drain - (20%)
+*Next day Forecast*
+*Block A*
+Continuation of lintel formwork
+14/12/2026, 16:10 - Site Engineer: Block A lintels 40% complete
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
+const ALL=['Safety','Delays and issues','Instructions','Queries','Progress','Planned work','Labour','Materials','Plant','Quality','Weather','Meetings','Drawings and documents','Money and approvals','Photos and files','To sort'];
+const S={raw:'',name:'',sample:true,zip:null,entries:[],edits:{},undo:[],cats:new Set(),view:'log',show:10,urls:new Map()};
+let downloads=null,toastT=0;
+const store='sitelog:'; // one saved set of corrections per chat name
+const fmt=(iso,o={weekday:'long',day:'numeric',month:'long',year:'numeric'})=>new Date(iso+'T12:00').toLocaleDateString('en-GB',o);
+const now=e=>{const d=S.edits[e.key]||{};return{...e,cat:d.cat||e.cat,text:d.text??e.text,skip:d.skip??e.skip,changed:!!(d.cat||d.text!=null)}};
+function inPeriod(){const f=$('from').value,t=$('to').value;return S.entries.map(now).filter(e=>(!f||e.date>=f)&&(!t||e.date<=t))}
+function say(t,bad){$('note').textContent=t;$('note').className=bad?'bad':'soft'}
+function toast(t,undo){clearTimeout(toastT);$('toast').replaceChildren(t);if(undo)$('toast').append(el('button',{textContent:'Undo',onclick:back}));$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,6000)}
+
+function save(){if(S.sample)return;try{localStorage.setItem(store+S.name,JSON.stringify(S.edits))}catch{say('Corrections cannot be remembered in this browser. Save the Excel file before you close the page.',true)}}
+function change(e,p,msg){S.undo.push([e.key,S.edits[e.key]]);S.edits[e.key]={...S.edits[e.key],...p};save();draw();toast(msg,true)}
+function back(){const u=S.undo.pop();if(!u)return;if(u[1])S.edits[u[0]]=u[1];else delete S.edits[u[0]];save();draw();if(S.undo.length)toast('Change undone.',true);else toast('Change undone.')}
+
+function load(raw,name,{zip=null,sample=false,order=''}={}){
+  const r=parseChat(raw,order);
+  if(!r.messages.length)throw Error('No WhatsApp messages were found in this file. Use the .zip or .txt file that WhatsApp makes with Export chat.');
+  for(const u of S.urls.values())URL.revokeObjectURL(u);
+  Object.assign(S,{raw,name,zip,sample,entries:toEntries(r.messages),edits:{},undo:[],show:10,urls:new Map()});
+  if(!sample)try{S.edits=JSON.parse(localStorage.getItem(store+name))||{}}catch{}
+  $('order').value=order;$('from').value=$('to').value=$('q').value='';S.cats.clear();
+  $('title').textContent=name;
+  const n=Object.keys(S.edits).length;
+  if(sample)say('This is a made-up project. Open your own chat to replace it.');
+  else if(!r.sure)say('The dates could be day/month or month/day. They are read as '+(r.order==='dmy'?'day/month':'month/day')+'. Check them, and change the date setting below if they are wrong.',true);
+  else say(r.messages.length.toLocaleString()+' messages read.'+(n?' Your earlier corrections were brought back.':''));
+  draw();$('days').scrollLeft=1e6;
+}
+async function open(f){
+  if(!f)return;say('Reading '+f.name+'…');
+  try{
+    let raw,zip=null,name=f.name;
+    const sig=new Uint8Array(await f.slice(0,2).arrayBuffer());
+    if(sig[0]===80&&sig[1]===75){
+      zip=await openZip(f);
+      const txt=[...zip.files.keys()].filter(n=>/\.txt$/i.test(n)),pick=txt.find(n=>/chat/i.test(n))||txt[0];
+      if(!pick)throw Error('There is no chat text in this zip. Use the file that WhatsApp makes with Export chat.');
+      raw=await(await zip.read(pick)).text();if(!/^_chat/i.test(pick))name=pick;
+    }else raw=await f.text();
+    name=name.replace(/\.(zip|txt)$/i,'').replace(/_/g,' ').replace(/^[0-9a-f]{8}-(?=WhatsApp)/,'').replace(/^WhatsApp Chat (?:with|-) ?/i,'').replace(/ ?\(\d+\)$/,'').trim()||'Site log';
+    load(raw,name,{zip});
+  }catch(e){say(e.message||'This file could not be read.',true)}
+}
+
+function drawChart(){
+  const live=S.entries.map(now).filter(e=>!e.skip),per={};
+  for(const e of S.entries)per[e.date]??={n:0,r:0};
+  for(const e of live){per[e.date].n++;if(RED.includes(e.cat))per[e.date].r++}
+  const ds=Object.keys(per).sort(),all=[];
+  for(let d=new Date(ds[0]+'T12:00'),end=ds[ds.length-1];all.length<1500;d.setDate(d.getDate()+1)){const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;all.push(k);if(k>=end)break}
+  const max=Math.max(1,...ds.map(d=>per[d].n)),f=$('from').value,t=$('to').value,left=$('days').scrollLeft;
+  $('days').replaceChildren(...all.map((d,i)=>{
+    const p=per[d]||{n:0,r:0},on=(f||t)&&(!f||d>=f)&&(!t||d<=t),day=+d.slice(8),b=el('button',{className:on?'on':'',onclick:()=>{const same=f===d&&t===d;$('from').value=$('to').value=same?'':d;draw()}});
+    b.title=`${fmt(d)}: ${p.n} entries, ${p.r} delays, issues or safety`;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!on);
+    const g=el('i'),r=el('i',{className:'r'});g.style.height=(p.n-p.r)/max*130+'px';r.style.height=p.r/max*130+'px';
+    b.append(r,g,el('span',{textContent:all.length>45&&i%7&&day!==1?'':day+(i===0||day===1?'\n'+fmt(d,{month:'short'}):'')}));return b;
+  }));
+  $('days').scrollLeft=left;
+  const quiet=all.filter(d=>!per[d]?.n).length;
+  $('sub').textContent=`${fmt(all[0],{day:'numeric',month:'long',year:'numeric'})} to ${fmt(all[all.length-1],{day:'numeric',month:'long',year:'numeric'})}`;
+  return quiet;
+}
+function draw(){
+  const quiet=drawChart(),per=inPeriod(),live=per.filter(e=>!e.skip),cnt={};
+  for(const e of live)cnt[e.cat]=(cnt[e.cat]||0)+1;
+  const fig=(n,t,r)=>el('div',{className:r?'red':''},el('b',{textContent:n.toLocaleString()}),t),ranged=$('from').value||$('to').value;
+  $('figs').replaceChildren(fig(live.length,'log entries'),fig((cnt['Delays and issues']||0),'delays and issues',true),fig(new Set(live.filter(isRain).map(e=>e.date)).size,'days with rain reported'),fig(cnt['To sort']||0,'still to sort'),...(ranged?[]:[fig(quiet,'days with nothing logged')]));
+  $('cats').replaceChildren(...ALL.filter(c=>cnt[c]||S.cats.has(c)).map(c=>{const b=el('button',{textContent:`${c} ${cnt[c]||0}`,onclick:()=>{S.cats.has(c)?S.cats.delete(c):S.cats.add(c);S.show=10;draw()}});b.setAttribute('aria-pressed',S.cats.has(c));return b}));
+  const q=$('q').value.trim().toLowerCase(),shown=per.filter(e=>($('hidden').checked||!e.skip)&&(!S.cats.size||S.cats.has(e.cat))&&(!q||(e.text+' '+e.sender+' '+e.original).toLowerCase().includes(q)));
+  const days=[...new Set(shown.map(e=>e.date))].sort().reverse();
+  $('log').replaceChildren(...days.slice(0,S.show).map(d=>dayCard(d,shown.filter(e=>e.date===d),per.filter(e=>e.date===d&&!e.skip))));
+  if(!days.length)$('log').append(el('div',{className:'day'},el('p',{textContent:'Nothing matches these filters.',style:'padding-bottom:10px'})));
+  const act=S.view==='act';
+  $('log').hidden=act;$('acts').hidden=!act;$('cats').hidden=act;$('more').hidden=act||days.length<=S.show;
+  $('v-log').setAttribute('aria-pressed',!act);$('v-act').setAttribute('aria-pressed',act);
+  if(act)drawActs(per,q);
+}
+function drawActs(per,q){
+  const A=activities(per.filter(e=>!e.skip)).filter(a=>!q||(a.name+' '+a.area).toLowerCase().includes(q)),bad=['Went down','No change'];
+  const d=x=>x?fmt(x,{day:'numeric',month:'short'}):'';
+  const note=a=>a.status==='No change'?`No change since ${d(a.since)}`:a.status==='Last reported below 100%'?`Last reported ${d(a.end)}, below 100%`:a.status==='Went down'?`Went down from ${a.falls[a.falls.length-1].from}% to ${a.pct}%`:a.status;
+  const fell=a=>a.falls.length&&a.status!=='Went down'?`. Fell from ${a.falls[a.falls.length-1].from}% to ${a.falls[a.falls.length-1].to}% on ${d(a.falls[a.falls.length-1].date)}`:'',odd=a=>bad.includes(a.status)||a.falls.length>0;
+  $('acts').replaceChildren(...[...new Set(A.map(a=>a.area))].map(area=>{
+    const L=A.filter(a=>a.area===area),n=L.filter(odd).length,tb=el('tbody');
+    for(const a of L){const bar=el('i',{},el('i'));bar.firstChild.style.width=(a.pct||0)+'%';
+      const c=[el('td',{textContent:a.name}),el('td',{},a.pct==null?'':el('div',{className:'pc'},a.pct+'%',bar)),el('td',{textContent:a.start==null?'':a.start+'%'}),el('td',{textContent:d(a.first)+(a.end!==a.first?' to '+d(a.end):'')}),el('td',{textContent:a.pts.length}),el('td',{className:odd(a)?'flag':'',textContent:note(a)+fell(a)})];
+      if(a.start!=null)c[2].dataset.l='First reported at';c[3].dataset.l='Reported';c[4].dataset.l='Reports';tb.append(el('tr',{},...c))}
+    return el('section',{className:'day'},el('header',{},el('h2',{textContent:area||'Whole site'}),el('p',{className:'small soft',textContent:`${L.length} activities, ${n} to check`})),el('table',{},el('thead',{},el('tr',{},...['Activity','Latest','First','Reported','Reports','Status'].map(t=>el('th',{textContent:t})))),tb));
+  }));
+  if(!A.length)$('acts').append(el('div',{className:'day'},el('p',{textContent:'No activities with these filters. This view reads daily reports that have a “Tasks executed” heading.',style:'padding-bottom:10px'})));
+}
+function labText(es){const l=labour(es);return l.total?`${l.total} on site`+(Object.keys(l.trades).length?' ('+Object.entries(l.trades).map(([t,n])=>`${n} ${t}`).join(', ')+')':''):''}
+function dayCard(d,es,full){
+  const lab=labText(full);
+  return el('section',{className:'day'},
+    el('header',{},el('div',{},el('h2',{textContent:fmt(d)}),lab?el('p',{className:'small soft',textContent:'Labour reported: '+lab}):'',...[...new Set(full.map(e=>e.flag).filter(Boolean))].map(t=>el('p',{className:'small flag',textContent:t}))),el('button',{textContent:'Copy this day',onclick:()=>copyDay(d,full)})),
+    ...es.map(entry));
+}
+function entry(e){
+  const sel=el('select',{id:'c-'+e.key,onchange:()=>change(e,{cat:sel.value},'Moved to '+sel.value+'.')},...ALL.map(c=>el('option',{textContent:c,selected:c===e.cat})));
+  sel.setAttribute('aria-label','Category');
+  const box=el('div',{className:'t'},e.text,el('div',{className:'small soft',textContent:e.sender+(e.report?' · '+e.report:'')+(e.media?` · ${e.media} photo${e.media>1?'s':''} or file${e.media>1?'s':''}${e.files.length?'':' not in the export'}`:'')+(e.changed?' · corrected':'')})),acts=el('div',{className:'acts'});
+  const pics=e.files.filter(f=>/\.(jpe?g|png|webp|gif)$/i.test(f)&&S.zip?.files.has(f));
+  if(pics.length){const ph=el('div',{className:'ph'});box.append(ph);pics.forEach(async f=>{try{if(!S.urls.has(f)){const type='image/'+f.split('.').pop().toLowerCase().replace('jpg','jpeg'),z=S.zip,b=await z.read(f);if(z!==S.zip)return;S.urls.set(f,URL.createObjectURL(new Blob([b],{type})))}ph.append(el('img',{src:S.urls.get(f),alt:'Photo sent by '+e.sender+' at '+e.time}))}catch{ph.append('Photo could not be read.')}})}
+  acts.append(el('button',{textContent:'Edit',onclick:()=>{
+    const ta=el('textarea',{value:e.text,rows:3,id:'t-'+e.key});ta.setAttribute('aria-label','Entry text');
+    box.replaceChildren(ta,el('div',{className:'row',style:'margin-top:8px'},el('button',{className:'main',textContent:'Save',onclick:()=>{const v=ta.value.trim();if(v&&v!==e.text)change(e,{text:v},'Entry changed.');else draw()}}),el('button',{textContent:'Cancel',onclick:draw})));ta.focus();
+  }}),el('button',{textContent:'Original',onclick:()=>{const b=box.querySelector('blockquote');b?b.remove():box.append(el('blockquote',{textContent:`${e.sender}, ${e.date} ${e.time}${e.edited?' (edited in WhatsApp)':''}\n${e.original||e.text}`}))}}),
+    el('button',{textContent:e.skip?'Put in log':'Leave out',onclick:()=>change(e,{skip:!e.skip},e.skip?'Put in the log.':'Left out of the log.')}));
+  return el('article',{className:'e'+(e.skip?' off':'')+(RED.includes(e.cat)?' red':'')},el('time',{textContent:e.time}),sel,box,acts);
+}
+function byCat(es){return ALL.map(c=>[c,es.filter(e=>e.cat===c)]).filter(x=>x[1].length)}
+async function copyDay(d,es){
+  const lab=labText(es),t=[S.name,'Site log, '+fmt(d),lab?'Labour reported: '+lab:'',...byCat(es).map(([c,x])=>'\n'+c+'\n'+x.map(e=>`- ${e.text.replace(/\n/g,'; ')} (${e.sender}, ${e.time})`).join('\n'))].filter(Boolean).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into your report.')}catch{toast('Your browser blocked copying.')}
+}
+async function excel(){
+  const es=inPeriod().filter(e=>!e.skip).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  if(!es.length)return toast('There is nothing in this period to save.');
+  const H=['Date','Time','Category','Entry','Reported by','Files','Corrected','Original message'],row=e=>[{date:e.date},e.time,e.cat,e.text,e.sender,e.files.join(', ')||(e.media?e.media+' not in export':''),e.changed?'Yes':'',e.original],W=[18,8,20,60,22,26,11,60],acts=activities(es);
+  const days=[...new Set(es.map(e=>e.date))],lab=[],sum=[];
+  for(const d of days){const x=es.filter(e=>e.date===d),l=labour(x),j=c=>x.filter(e=>c.includes(e.cat)).map(e=>e.text).join('\n');
+    for(const[t,n]of Object.entries(l.trades))lab.push([{date:d},t,n]);
+    if(l.total&&!Object.keys(l.trades).length)lab.push([{date:d},'workers (total only)',l.total]);
+    sum.push([{date:d},x.filter(e=>e.weather).map(e=>e.text).join('; '),l.total||'',j(['Progress']),j(['Materials','Plant']),j(RED),j(['Instructions']),j(['Planned work']),x.reduce((n,e)=>n+e.media,0)||'',[...new Set(x.map(e=>e.flag).filter(Boolean))].join(' ')])}
+  const blob=makeXlsx([{name:'Daily summary',widths:[18,22,10,60,40,50,45,45,10,34],rows:[['Date','Weather','Labour','Progress','Materials and plant','Delays, issues and safety','Instructions','Planned work','Files','Date check'],...sum]},{name:'Site log',widths:W,rows:[H,...es.map(row)]},{name:'Delays and issues',widths:W,rows:[H,...es.filter(e=>RED.includes(e.cat)).map(row)]},...(acts.length?[{name:'Activity progress',widths:[14,60,10,10,16,16,10,24,40],rows:[['Area','Activity','First %','Latest %','First reported','Last reported','Reports','Status','Falls in percentage'],...acts.map(a=>[a.area,a.name,a.start,a.pct,{date:a.first},{date:a.end},a.pts.length,a.status,a.falls.map(f=>`${f.date}: ${f.from}% to ${f.to}%`).join('\n')])]},{name:'Reported percentages',widths:[18,14,60,10,60,26],rows:[['Date','Area','Activity','%','As written','Report'],...acts.flatMap(a=>a.pts.map(p=>[{date:p.date},a.area,a.name,p.pct,p.text,p.report]))]}]:[]),{name:'Labour',widths:[18,26,10],rows:[['Date','Trade','Number'],...lab]}]);
+  const filename=`Site log ${S.name.replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,60)} ${days[0]} to ${days[days.length-1]}.xlsx`;
+  try{
+    if(downloads)await downloads.save({filename,data:blob});
+    else{const a=el('a',{href:URL.createObjectURL(blob),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+    toast(`Excel file made with ${es.length} entries.`);
+  }catch(e){toast('The file was not saved. Try again.')}
+}
+$('v-log').onclick=()=>{S.view='log';draw()};$('v-act').onclick=()=>{S.view='act';draw()};
+$('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
+$('xlsx').onclick=excel;
+$('whole').onclick=()=>{$('from').value=$('to').value='';draw()};
+$('from').onchange=$('to').onchange=$('hidden').onchange=draw;
+$('q').oninput=()=>{S.show=10;draw()};
+$('more').onclick=()=>{S.show+=10;draw()};
+$('order').onchange=e=>{const v=e.target.value,ed=S.edits;try{load(S.raw,S.name,{zip:S.zip,sample:S.sample,order:v});S.edits=ed;draw()}catch(x){say('The dates in this chat do not fit that setting.',true)}};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');open(e.dataTransfer.files[0])});
+const start=d=>{try{if(d?.raw){load(d.raw,d.name,{order:d.order});$('from').value=d.from;$('to').value=d.to;draw()}else load($('sample').textContent.trim(),'Example project',{sample:true})}catch(e){say(e.message,true)}};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S.sample?{}:{raw:S.raw,name:S.name,order:$('order').value,from:$('from').value,to:$('to').value});
+start({});hot?.ready?.(d=>{if(d?.raw)start(d)});
+window.claude?.use?.('downloads').then(d=>downloads=d).catch(()=>{});
+}
+</script>
+</body>
+</html>

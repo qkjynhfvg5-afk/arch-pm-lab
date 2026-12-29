@@ -10,3 +10,9 @@ session/
 # Env
 .env
 .env.local
+
+# Exported chats and the logs made from them (private project data)
+*.zip
+_chat.txt
+WhatsApp*Chat*
+Site log*.xlsx

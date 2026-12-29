@@ -122,6 +122,18 @@ discover ids when a name is ambiguous.
   listed under Requirements.
 - **Logged out unexpectedly** — delete `.wwebjs_auth/` and re-run `npm run login`.
 
+## Site log
+
+`site-log/index.html` turns an exported WhatsApp project chat into a dated
+construction site log. Open it in a browser and choose the `.zip` or `.txt` file
+that WhatsApp makes with **Export chat**. It needs no install, does not use the
+MCP server, and keeps the chat on your device.
+
+It sorts messages by category, reads structured daily reports (a "Tasks
+executed" heading with areas and percentages), tracks each activity's reported
+progress, and saves an Excel workbook. Run `npm test` to test it. Never commit a
+real chat export.
+
 ## License
 
 MIT
